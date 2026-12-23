@@ -19,7 +19,7 @@ export interface WatchState {
   autoTarget: boolean;
   /** 현재 세션의 A4(49번) 등록값. 워치 추천값 기준. */
   a4Cents: number | null;
-  /** 로그인 계정 ID. 워치는 이 값만으로 활성화하지 않고 서버 검증을 따로 요청한다. */
+  /** 이전 워치 앱과의 호환 필드. 로그인 없는 웹에서는 null. */
   account: string | null;
   /** 휴대폰 "현재 책정된 센트값"(새 책정값 → 이전 등록값 → 최근 등록값). */
   assignedCents?: number | null;
@@ -37,8 +37,6 @@ export interface WatchActions {
   next: () => void;
   setSection: (section: WatchSection) => void;
   goToKey: (keyIndex: number) => void;
-  /** 현재 Supabase 세션 access token. 네이티브 앱이 서버에 검증만 하고 저장/워치 전송하지 않는다. */
-  getAccessToken: () => Promise<string | null>;
   /** 복합2 / 복합2-1 구간별 건반 순서(둘 다 같다). */
   sectionOrders: Record<WatchSection, number[]>;
 }
@@ -69,11 +67,8 @@ export function useWatchBridge(enabled: boolean, state: WatchState, actions: Wat
       const { state: s, actions: a } = current.current;
 
       if (detail.action === "activate") {
-        // 토큰은 이 앱의 네이티브 브리지로만 전달한다(일반 브라우저에는 RunTuneWatch가 없다).
-        const id = detail.id;
-        a.getAccessToken()
-          .then((token) => send({ type: "auth", id, accessToken: typeof token === "string" && token.length < 6000 ? token : null }))
-          .catch(() => send({ type: "auth", id, accessToken: null }));
+        // 공개 웹에는 계정 토큰이 없다. 기존 휴대폰 앱에는 명시적으로 응답한다.
+        send({ type: "auth", id: detail.id, accessToken: null });
         return;
       }
 

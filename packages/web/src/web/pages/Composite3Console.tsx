@@ -24,7 +24,6 @@ interface Composite3ConsoleProps {
   currentAssignedCents: number | null;
   assignedValueLabel: string;
   displayedMeasurementKey: (typeof PIANO_KEYS)[number];
-  isPro: boolean;
   autoAdvance: boolean;
   onAutoAdvanceChange: (checked: boolean) => void;
   /** 타건음을 감지해 대상 건반을 자동 전환하는 복합3 전용 모드 */
@@ -91,7 +90,6 @@ export default function Composite3Console({
   currentAssignedCents,
   assignedValueLabel,
   displayedMeasurementKey,
-  isPro,
   autoAdvance,
   onAutoAdvanceChange,
   autoTargetEnabled,
@@ -208,7 +206,7 @@ export default function Composite3Console({
               <div className="flex flex-wrap items-center gap-2">
                 <select value={activeSessionId ?? ""} onChange={(event) => onSelectSession(event.target.value)} className="min-w-40 border border-[#dfe6de] bg-[#f5f7f3] px-3 py-2 text-xs text-slate-700 outline-none focus:border-[#5f9273]/70"><option value="">세션 선택</option>{sessions.map((session) => <option key={session.id} value={session.id}>{session.name}</option>)}</select>
                 <button onClick={onCreateSession} className="border border-[#cfd9cf] px-3 py-2 text-xs font-bold text-slate-600 transition-colors hover:border-[#5f9273]/60 hover:text-[#5f9273]">+ 새 세션</button>
-                <button onClick={isPro ? onToggleAutoTarget : undefined} disabled={!isPro} className={cn("flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-black tracking-[0.08em] transition-colors", !isPro ? "cursor-not-allowed border-[#dfe6de] bg-slate-100 text-slate-400" : autoTargetEnabled ? "border-[#5f9273]/60 bg-[#e7f1e7] text-[#416e53]" : "border-[#cfd9cf] bg-[#f8faf5] text-slate-500 hover:border-[#a9beaa]")}><span className={cn("h-1.5 w-1.5 rounded-full", autoTargetEnabled ? "bg-[#5f9273]" : "bg-slate-300")} />AUTO</button>
+                <button onClick={onToggleAutoTarget} className={cn("flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-black tracking-[0.08em] transition-colors", autoTargetEnabled ? "border-[#5f9273]/60 bg-[#e7f1e7] text-[#416e53]" : "border-[#cfd9cf] bg-[#f8faf5] text-slate-500 hover:border-[#a9beaa]")}><span className={cn("h-1.5 w-1.5 rounded-full", autoTargetEnabled ? "bg-[#5f9273]" : "bg-slate-300")} />AUTO</button>
               </div>
             </div>
           </section>
@@ -240,7 +238,7 @@ export default function Composite3Console({
             </div>
             <div className="flex items-center justify-between gap-3 border-t border-[#dfe6de] px-3 py-2 sm:px-4">
               <label className="flex items-center gap-1.5 text-[11px] text-slate-500"><input type="checkbox" checked={autoAdvance} onChange={(event) => onAutoAdvanceChange(event.target.checked)} className="h-3.5 w-3.5 accent-[#5f9273]" />자동 진행</label>
-              <button onClick={isPro ? onToggleListening : undefined} disabled={!isPro} className={cn("px-3 py-2 text-xs font-black tracking-[0.06em] transition-colors", !isPro ? "cursor-not-allowed bg-slate-300 text-slate-500" : isListening ? "bg-[#c96e73] text-[#ffffff] hover:bg-[#e79096]" : "bg-[#5f9273] text-[#ffffff] hover:bg-[#8ebf9e]")}>{!isPro ? "PRO 마이크" : isListening ? "■ 측정 중지" : "● 정밀 측정 시작"}</button>
+              <button onClick={onToggleListening} className={cn("px-3 py-2 text-xs font-black tracking-[0.06em] transition-colors", isListening ? "bg-[#c96e73] text-[#ffffff] hover:bg-[#e79096]" : "bg-[#5f9273] text-[#ffffff] hover:bg-[#8ebf9e]")}>{isListening ? "■ 측정 중지" : "● 정밀 측정 시작"}</button>
             </div>
             {(result?.isCapturing || (isHighRepeatRange && displayedFinalCents === null && highRepeatCount > 0)) && (
               <div className="border-t border-[#dfe6de] px-3 py-1.5 text-[10px] text-[#c99755]">{result?.isCapturing ? `안정 측정 중 ${Math.round(result.captureProgress * 100)}%` : highRepeatUsed ? `반복 측정 ${highRepeatUsed}회 가중평균 준비됨` : `고음 반복 측정 ${highRepeatCount}/3`}</div>

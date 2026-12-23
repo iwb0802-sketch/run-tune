@@ -3,7 +3,6 @@ import { Toaster } from "sonner";
 import { Provider } from "./components/provider";
 import { AgentFeedback } from "@runablehq/website-runtime";
 import { Suspense, lazy } from "react";
-import { useAuth } from "./hooks/useAuth";
 
 const Home = lazy(() => import("./pages/Home"));
 const ManualPage = lazy(() => import("./pages/ManualPage"));
@@ -12,23 +11,8 @@ const CompositePage2 = lazy(() => import("./pages/CompositePage2"));
 const CompositePage21 = lazy(() => import("./pages/CompositePage21"));
 const CompositePage3 = lazy(() => import("./pages/CompositePage3"));
 const ReferencePage = lazy(() => import("./pages/ReferencePage"));
-const AuthPage = lazy(() => import("./pages/AuthPage"));
 
 function AppRoutes() {
-  const { user, loading } = useAuth();
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-      </div>
-    );
-  }
-
-  if (!user) {
-    return <AuthPage />;
-  }
-
   return (
     <Switch>
       <Route path="/" component={Home} />

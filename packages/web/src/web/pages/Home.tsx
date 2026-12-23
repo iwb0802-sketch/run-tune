@@ -20,9 +20,6 @@ import { useTargetedStrobe } from "@/hooks/useTargetedStrobe";
 
 
 import { useWakeLock } from "@/hooks/useWakeLock";
-import { useAuth } from "@/hooks/useAuth";
-import { useUserRole } from "@/hooks/useUserRole";
-import AdminPage from "@/pages/AdminPage";
 import PrecisionPage from "@/pages/PrecisionPage";
 import { cn } from "@/lib/utils";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -43,9 +40,6 @@ const toast: ((msg: string, opts?: { duration?: number }) => void) & {
 );
 
 export default function Home() {
-  const { user, signOut } = useAuth();
-  const { isAdmin, isPro } = useUserRole(user?.id);
-  const [showAdmin, setShowAdmin] = useState(false);
   const [showPrecision, setShowPrecision] = useState(false);
   const [
     userName, setUserName
@@ -68,7 +62,7 @@ export default function Home() {
     importSession,
     chartData,
     measuredCount,
-  } = useTuningSession(null);
+  } = useTuningSession();
 
   const handleExportPdf = useCallback(() => {
     if (!activeSession) return;
@@ -342,36 +336,8 @@ export default function Home() {
             <span className="whitespace-nowrap">정밀측정</span>
           </button>
 
-          {/* 관리자 버튼 */}
-          {isAdmin && (
-            <button onClick={() => setShowAdmin(true)}
-              className="shrink-0 w-8 h-8 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-700 flex items-center justify-center transition-colors"
-              title="관리자 대시보드">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                <circle cx="9" cy="7" r="4" />
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-              </svg>
-            </button>
-          )}
-
-          {/* 로그아웃 버튼 */}
-          <button onClick={() => signOut()}
-            title={user?.email || '로그아웃'}
-            className="shrink-0 w-8 h-8 rounded-lg bg-muted hover:bg-red-50 hover:text-red-500 flex items-center justify-center transition-colors">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-              <polyline points="16 17 21 12 16 7" />
-              <line x1="21" y1="12" x2="9" y2="12" />
-            </svg>
-          </button>
-
         </div>
       </header>
-
-      {/* 관리자 대시보드 모달 */}
-      {showAdmin && <AdminPage onClose={() => setShowAdmin(false)} />}
 
       {/* 정밀 측정 페이지 (전체 화면 오버레이) */}
       {showPrecision && (
@@ -557,22 +523,13 @@ export default function Home() {
                 <div className="flex items-center gap-2 flex-wrap">
                   {/* 마이크 버튼 */}
                   <button
-                    onClick={isPro ? toggleListening : undefined}
-                    disabled={!isPro}
-                    title={!isPro ? "Pro 이상 등급에서 사용 가능합니다" : undefined}
+                    onClick={toggleListening}
                     className={cn(
                       "flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm transition-all duration-150",
-                      isPro && "active:scale-[0.97]",
-                      !isPro
-                        ? "bg-muted text-muted-foreground cursor-not-allowed opacity-60"
-                        : isListening ? "bg-off hover:bg-off/90 text-white" : "bg-primary hover:bg-primary/90 text-white"
+                      "active:scale-[0.97]",
+                      isListening ? "bg-off hover:bg-off/90 text-white" : "bg-primary hover:bg-primary/90 text-white"
                     )}>
-                    {!isPro ? (
-                      <><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                      </svg>마이크 시작</>
-                    ) : isListening ? (
+                    {isListening ? (
                       <><span className="w-2 h-2 rounded-full bg-card animate-pulse" />감지 중지</>
                     ) : (
                       <><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
@@ -583,12 +540,6 @@ export default function Home() {
                       </svg>마이크 시작</>
                     )}
                   </button>
-                  {/* 무료 등급 안내 */}
-                  {!isPro && (
-                    <span className="text-xs text-muted-foreground bg-muted px-2.5 py-1.5 rounded-lg border border-border">
-                      🔒 Pro 이상 전용
-                    </span>
-                  )}
 
                   {/* 복구 중 표시 */}
                   {isRecovering && (

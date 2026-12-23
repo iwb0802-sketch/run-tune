@@ -19,12 +19,9 @@ import { useWakeLock } from "@/hooks/useWakeLock";
 import { PIANO_KEYS } from "@/hooks/usePitchDetector";
 import TuningCurveChart from "@/components/tuner/TuningCurveChart";
 import { useWatchBridge } from "@/hooks/useWatchBridge";
-import { supabase } from "@/lib/supabase/client";
 import { A4_KEY_INDEX, offsetFromA4, recommendedCentsAt } from "@/lib/tuner/recommendedCurve";
 import Composite3Console from "@/pages/Composite3Console";
 import { exportToPdf, exportToImage } from "@/lib/tuner/exportPdf";
-import { useAuth } from "@/hooks/useAuth";
-import { useUserRole } from "@/hooks/useUserRole";
 import SectionTabs from "@/pages/manual/SectionTabs";
 import TargetNoteBar from "@/pages/manual/TargetNoteBar";
 import { COMPOSITE2_SECTION_ORDERS, useManualSequence } from "@/pages/manual/useManualSequence";
@@ -100,8 +97,6 @@ export default function CompositePage() {
   const isComposite3 = location === "/composite3";
   // 복합탭2·3은 같은 전용 시퀀스와 고음 처리·센트표 기능을 공유한다.
   const isComposite2 = location === "/composite2" || isComposite3;
-  const { user } = useAuth();
-  const { isPro } = useUserRole(user?.id);
 
   // Hooks는 경로 변경에도 동일 순서로 호출하고, 복합탭2에서만 전용 입력 순서를 선택한다.
   const standardSequence = useManualSequence();
@@ -116,7 +111,7 @@ export default function CompositePage() {
     sessions, activeSession, activeSessionId, setActiveSessionId,
     createSession, recordMeasurement, undoLastMeasurement, undoStack,
     chartData, measuredCount,
-  } = useTuningSession(null);
+  } = useTuningSession();
 
   const [userName,        setUserName]        = useState("");
   const [showSessionList, setShowSessionList] = useState(false);
@@ -233,7 +228,6 @@ export default function CompositePage() {
   };
 
   const toggleAutoTarget = async () => {
-    if (!isPro) return;
     const nextEnabled = !autoTargetEnabled;
     if (nextEnabled) {
       fixedTuner.stopListening();
@@ -408,7 +402,7 @@ export default function CompositePage() {
     canNext: !autoTargetEnabled && seq.canNext,
     autoTarget: autoTargetEnabled,
     a4Cents: typeof a4Cents === "number" && Number.isFinite(a4Cents) ? a4Cents : null,
-    account: user?.id ?? null,
+    account: null,
     // 휴대폰 "현재 책정된 센트값"과 같은 값. 무음이 되어도 다음 값이 나오기 전까지 유지된다.
     assignedCents: typeof currentAssignedCents === "number" && Number.isFinite(currentAssignedCents) ? currentAssignedCents : null,
     assignedLabel: assignedValueLabel,
@@ -420,7 +414,6 @@ export default function CompositePage() {
     next: seq.next,
     setSection: seq.setSection,
     goToKey: seq.goToKey,
-    getAccessToken: async () => (await supabase.auth.getSession()).data.session?.access_token ?? null,
     sectionOrders: COMPOSITE2_SECTION_ORDERS,
   });
   const inTune    = displayedLiveCents !== null ? Math.abs(displayedLiveCents) <= 2 : false;
@@ -460,7 +453,6 @@ export default function CompositePage() {
         currentAssignedCents={currentAssignedCents}
         assignedValueLabel={assignedValueLabel}
         displayedMeasurementKey={displayedMeasurementKey}
-        isPro={isPro}
         autoAdvance={autoAdvance}
         onAutoAdvanceChange={(checked) => setAutoAdvance(checked)}
         autoTargetEnabled={autoTargetEnabled}
@@ -758,21 +750,16 @@ export default function CompositePage() {
         {/* 마이크 + 자동진행 */}
         <div className={cn("order-2 flex items-center gap-2", isComposite3 && "rounded-2xl border border-[#dcebe7] bg-white p-3 shadow-sm")}>
           <button
-            onClick={isPro ? toggleListening : undefined}
-            disabled={!isPro}
-            title={!isPro ? "Pro 이상 등급에서 사용 가능합니다" : undefined}
+            onClick={toggleListening}
             className={cn(
               "flex-1 py-2.5 rounded-xl font-bold text-sm transition-all",
-              isPro && "active:scale-[0.98]",
-              !isPro
-                ? "bg-muted text-muted-foreground cursor-not-allowed opacity-60"
-                : isListening
+              "active:scale-[0.98]",
+              isListening
                 ? "bg-off text-white hover:bg-off/90"
                 : isComposite3 ? "bg-[#0d2731] text-white hover:bg-[#164552]" : "bg-precision text-white hover:bg-precision/90"
             )}
           >
-            {!isPro ? "🔒 마이크 켜기"
-              : isListening ? "■ 마이크 끄기" : isComposite3 ? "● 정밀 측정 시작" : "● 마이크 켜기"}
+            {isListening ? "■ 마이크 끄기" : isComposite3 ? "● 정밀 측정 시작" : "● 마이크 켜기"}
           </button>
           <label className={cn("flex items-center gap-2 px-3 py-2.5 rounded-xl border cursor-pointer", isComposite3 ? "bg-[#f5fbf9] border-[#cfe4dd]" : "bg-card border-border")}>
             <input
@@ -784,10 +771,6 @@ export default function CompositePage() {
             <span className="text-xs text-foreground/85 whitespace-nowrap">자동 진행</span>
           </label>
         </div>
-
-        {!isPro && (
-          <p className="order-3 text-xs text-center text-muted-foreground">Pro 등급으로 변경하면 마이크를 사용할 수 있습니다.</p>
-        )}
 
         {error && (
           <div className="order-3 px-3 py-2 rounded-lg bg-off/10 border border-off/40 text-xs text-off">

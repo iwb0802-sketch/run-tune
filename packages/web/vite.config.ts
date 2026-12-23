@@ -29,7 +29,6 @@ export default defineConfig(({ mode }) => {
 				output: {
 					manualChunks: {
 						react: ["react", "react-dom"],
-						supabase: ["@supabase/supabase-js"],
 						ui: ["@radix-ui/react-dialog", "@radix-ui/react-tabs", "@radix-ui/react-select", "lucide-react"],
 					},
 				},

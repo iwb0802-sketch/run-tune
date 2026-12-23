@@ -14,8 +14,6 @@ import { Link } from "wouter";
 import { toast as sonnerToast } from "sonner";
 import { cn } from "@/lib/utils";
 import { PIANO_KEYS } from "@/hooks/usePitchDetector";
-import { useAuth } from "@/hooks/useAuth";
-import { useUserRole } from "@/hooks/useUserRole";
 import { useTuningSession } from "@/hooks/useTuningSession";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { useReferenceTuner } from "@/hooks/useReferenceTuner";
@@ -28,9 +26,6 @@ import { useManualSequence } from "@/pages/manual/useManualSequence";
 const AUTO_ADVANCE_KEY = "reference_auto_advance_v1";
 
 export default function ReferencePage() {
-  const { user, signOut } = useAuth();
-  const { isPro, isAdmin } = useUserRole(user?.id);
-
   // ── 시퀀스 ──────────────────────────────────────────────────────
   const seq = useManualSequence();
   const [autoAdvance, setAutoAdvance] = useState<boolean>(() => {
@@ -43,7 +38,7 @@ export default function ReferencePage() {
 
   // ── 세션 ────────────────────────────────────────────────────────
   const { sessions, activeSession, activeSessionId, setActiveSessionId, createSession,
-    recordMeasurement, chartData, measuredCount } = useTuningSession(null);
+    recordMeasurement, chartData, measuredCount } = useTuningSession();
   const [userName, setUserName] = useState("");
   const [showSessionList, setShowSessionList] = useState(false);
   const activeSessionIdRef = useRef(activeSessionId);
@@ -159,24 +154,6 @@ export default function ReferencePage() {
             className="shrink-0 px-3 py-1.5 text-sm bg-primary hover:bg-primary/90 text-white rounded-lg transition-colors font-medium">
             <span className="sm:hidden">+</span>
             <span className="hidden sm:inline">+ 새 세션</span>
-          </button>
-          {/* 관리자 */}
-          {isAdmin && (
-            <Link to="/"
-              className="shrink-0 w-8 h-8 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-700 flex items-center justify-center transition-colors"
-              title="홈으로">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-              </svg>
-            </Link>
-          )}
-          <button onClick={() => signOut()}
-            className="shrink-0 w-8 h-8 rounded-lg bg-muted hover:bg-red-50 hover:text-red-500 flex items-center justify-center transition-colors">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-              <polyline points="16 17 21 12 16 7" />
-              <line x1="21" y1="12" x2="9" y2="12" />
-            </svg>
           </button>
         </div>
       </header>
@@ -394,27 +371,15 @@ export default function ReferencePage() {
             <div className="bg-card border border-border rounded-xl p-4 shadow-sm flex flex-col gap-3">
               {/* 마이크 버튼 */}
               <button
-                onClick={isPro ? toggleListening : undefined}
-                disabled={!isPro}
-                title={!isPro ? "Pro 이상 등급에서 사용 가능합니다" : undefined}
+                onClick={toggleListening}
                 className={cn(
                   "w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-150",
-                  isPro && "active:scale-[0.97]",
-                  !isPro
-                    ? "bg-muted text-muted-foreground cursor-not-allowed opacity-60"
-                    : isListening
+                  "active:scale-[0.97]",
+                  isListening
                       ? "bg-off hover:bg-off/90 text-white"
                       : "bg-primary hover:bg-primary/90 text-white"
                 )}>
-                {!isPro ? (
-                  <>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                    </svg>
-                    마이크 시작 (Pro 전용)
-                  </>
-                ) : isListening ? (
+                {isListening ? (
                   <>
                     <span className="w-2 h-2 rounded-full bg-card animate-pulse" />
                     마이크 끄기
@@ -431,11 +396,6 @@ export default function ReferencePage() {
                   </>
                 )}
               </button>
-              {!isPro && (
-                <p className="text-xs text-center text-muted-foreground">
-                  🔒 Pro 이상 전용 기능입니다
-                </p>
-              )}
               {error && <p className="text-xs text-off text-center">{error}</p>}
 
               {/* 저장 버튼 */}

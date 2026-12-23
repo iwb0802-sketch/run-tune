@@ -22,8 +22,6 @@ import { useBaselineCapture } from "@/hooks/useBaselineCapture";
 import { deleteBaselineAudio, getBaselineAudio, saveBaselineAudio } from "@/lib/tuner/baselineAudioStore";
 import { cn } from "@/lib/utils";
 import { exportToPdf, exportToImage } from "@/lib/tuner/exportPdf";
-import { useAuth } from "@/hooks/useAuth";
-import { useUserRole } from "@/hooks/useUserRole";
 
 import SectionTabs from "@/pages/manual/SectionTabs";
 import TargetNoteBar from "@/pages/manual/TargetNoteBar";
@@ -38,9 +36,6 @@ function isLowRange(keyIndex: number): boolean {
 }
 
 export default function ManualPage() {
-  const { user } = useAuth();
-  const { isPro } = useUserRole(user?.id);
-
   const seq = useManualSequence();
   const [autoAdvance, setAutoAdvance] = useState<boolean>(() => {
     try {
@@ -73,7 +68,7 @@ export default function ManualPage() {
     clearKeyBaseline,
     chartData,
     measuredCount,
-  } = useTuningSession(null);
+  } = useTuningSession();
 
   const [userName, setUserName] = useState("");
   const [showSessionList, setShowSessionList] = useState(false);
@@ -479,11 +474,11 @@ export default function ManualPage() {
           <div className="mt-3 flex items-center gap-2">
             <button
               onClick={baselineCapture.start}
-              disabled={!isPro || !isListening || !["idle", "done", "error"].includes(baselineCapture.phase)}
+              disabled={!isListening || !["idle", "done", "error"].includes(baselineCapture.phase)}
               title={!isListening ? "먼저 마이크를 켜 주세요" : undefined}
               className={cn(
                 "flex-1 py-2.5 rounded-xl text-sm font-bold transition-all",
-                isPro && isListening && ["idle", "done", "error"].includes(baselineCapture.phase)
+                isListening && ["idle", "done", "error"].includes(baselineCapture.phase)
                   ? "bg-primary text-white hover:bg-primary/90 active:scale-[0.98]"
                   : "bg-muted text-muted-foreground cursor-not-allowed"
               )}
@@ -528,26 +523,17 @@ export default function ManualPage() {
         {/* 마이크 + 자동 진행 토글 */}
         <div className="flex items-center gap-2">
           <button
-            onClick={isPro ? toggleListening : undefined}
-            disabled={!isPro}
-            title={!isPro ? "Pro 이상 등급에서 사용 가능합니다" : undefined}
+            onClick={toggleListening}
             className={cn(
               "flex-1 py-2.5 rounded-xl font-bold text-sm transition-all",
-              isPro && "active:scale-[0.98]",
-              !isPro
-                ? "bg-muted text-muted-foreground cursor-not-allowed opacity-60"
-                : isListening
+              "active:scale-[0.98]",
+              isListening
                   ? "bg-off text-white hover:bg-off/90"
                   : "bg-primary text-white hover:bg-primary/90"
             )}
           >
-            {!isPro ? "🔒 마이크 켜기" : isListening ? "■ 마이크 끄기" : "● 마이크 켜기"}
+            {isListening ? "■ 마이크 끄기" : "● 마이크 켜기"}
           </button>
-          {!isPro && (
-            <span className="text-xs text-muted-foreground bg-muted px-2 py-1.5 rounded-lg border border-border whitespace-nowrap">
-              Pro 전용
-            </span>
-          )}
           <label className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-card border border-border cursor-pointer">
             <input
               type="checkbox"

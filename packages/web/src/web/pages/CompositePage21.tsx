@@ -23,10 +23,7 @@ import { PIANO_KEYS } from "@/hooks/usePitchDetector";
 import TuningCurveChart from "@/components/tuner/TuningCurveChart";
 import { offsetFromA4, A4_KEY_INDEX, recommendedCentsAt } from "@/lib/tuner/recommendedCurve";
 import { exportToPdf, exportToImage } from "@/lib/tuner/exportPdf";
-import { useAuth } from "@/hooks/useAuth";
 import { useWatchBridge } from "@/hooks/useWatchBridge";
-import { supabase } from "@/lib/supabase/client";
-import { useUserRole } from "@/hooks/useUserRole";
 import SectionTabs from "@/pages/manual/SectionTabs";
 import TargetNoteBar from "@/pages/manual/TargetNoteBar";
 import { COMPOSITE2_SECTION_ORDERS, useManualSequence } from "@/pages/manual/useManualSequence";
@@ -93,8 +90,6 @@ function EngineRow({ label, cents, active, highlight }: {
 export default function CompositePage21() {
   const isComposite3 = false;
   const isComposite2 = true;
-  const { user } = useAuth();
-  const { isPro } = useUserRole(user?.id);
   const [location] = useLocation();
 
   const seq = useManualSequence(COMPOSITE2_SECTION_ORDERS);
@@ -103,7 +98,7 @@ export default function CompositePage21() {
     sessions, activeSession, activeSessionId, setActiveSessionId,
     createSession, recordMeasurement, undoLastMeasurement, undoStack,
     chartData, measuredCount,
-  } = useTuningSession(null);
+  } = useTuningSession();
 
   const [userName,        setUserName]        = useState("");
   const [showSessionList, setShowSessionList] = useState(false);
@@ -297,7 +292,7 @@ export default function CompositePage21() {
     canNext: seq.canNext,
     autoTarget: false,
     a4Cents: typeof a4Cents === "number" && Number.isFinite(a4Cents) ? a4Cents : null,
-    account: user?.id ?? null,
+    account: null,
     assignedCents: typeof currentAssignedCents === "number" && Number.isFinite(currentAssignedCents) ? currentAssignedCents : null,
     assignedLabel: assignedValueLabel,
     assignedKeyNumber: displayedMeasurementKey.keyNumber,
@@ -308,7 +303,6 @@ export default function CompositePage21() {
     next: seq.next,
     setSection: seq.setSection,
     goToKey: seq.goToKey,
-    getAccessToken: async () => (await supabase.auth.getSession()).data.session?.access_token ?? null,
     sectionOrders: COMPOSITE2_SECTION_ORDERS,
   });
   const inTune    = displayedLiveCents !== null ? Math.abs(displayedLiveCents) <= 2 : false;
@@ -557,21 +551,16 @@ export default function CompositePage21() {
         {/* 마이크 + 자동진행 */}
         <div className={cn("order-2 flex items-center gap-2", isComposite3 && "rounded-2xl border border-[#dcebe7] bg-white p-3 shadow-sm")}>
           <button
-            onClick={isPro ? toggleListening : undefined}
-            disabled={!isPro}
-            title={!isPro ? "Pro 이상 등급에서 사용 가능합니다" : undefined}
+            onClick={toggleListening}
             className={cn(
               "flex-1 py-2.5 rounded-xl font-bold text-sm transition-all",
-              isPro && "active:scale-[0.98]",
-              !isPro
-                ? "bg-muted text-muted-foreground cursor-not-allowed opacity-60"
-                : isListening
+              "active:scale-[0.98]",
+              isListening
                 ? "bg-off text-white hover:bg-off/90"
                 : isComposite3 ? "bg-[#0d2731] text-white hover:bg-[#164552]" : "bg-precision text-white hover:bg-precision/90"
             )}
           >
-            {!isPro ? "🔒 마이크 켜기"
-              : isListening ? "■ 마이크 끄기" : isComposite3 ? "● 정밀 측정 시작" : "● 마이크 켜기"}
+            {isListening ? "■ 마이크 끄기" : isComposite3 ? "● 정밀 측정 시작" : "● 마이크 켜기"}
           </button>
           <label className={cn("flex items-center gap-2 px-3 py-2.5 rounded-xl border cursor-pointer", isComposite3 ? "bg-[#f5fbf9] border-[#cfe4dd]" : "bg-card border-border")}>
             <input
@@ -583,10 +572,6 @@ export default function CompositePage21() {
             <span className="text-xs text-foreground/85 whitespace-nowrap">자동 진행</span>
           </label>
         </div>
-
-        {!isPro && (
-          <p className="order-3 text-xs text-center text-muted-foreground">Pro 등급으로 변경하면 마이크를 사용할 수 있습니다.</p>
-        )}
 
         {error && (
           <div className="order-3 px-3 py-2 rounded-lg bg-off/10 border border-off/40 text-xs text-off">
